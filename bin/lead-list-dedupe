@@ -1,0 +1,25 @@
+#!/usr/bin/env ruby
+# frozen_string_literal: true
+
+require "optparse"
+require "json"
+require_relative "../lib/lead_list_dedupe"
+
+opts = { out: nil, dupes: nil }
+OptionParser.new do |o|
+  o.banner = "usage: lead-list-dedupe leads.csv [--out clean.csv] [--dupes dupes.csv] [--json]"
+  o.on("--out FILE", "write the cleaned, de-duplicated CSV") { |v| opts[:out] = v }
+  o.on("--dupes FILE", "write the removed duplicates, with the row each one matched") { |v| opts[:dupes] = v }
+  o.on("--json", "print the report as JSON") { opts[:json] = true }
+end.parse!
+path = ARGV.first or abort("missing input CSV")
+table = CSV.read(path, headers: true, encoding: "bom|utf-8")
+kept, dupes, report = LeadListDedupe.run(table)
+LeadListDedupe.write_csv(opts[:out], kept, table.headers) if opts[:out]
+LeadListDedupe.write_csv(opts[:dupes], dupes, table.headers + %w[duplicate_of_row input_row]) if opts[:dupes]
+if opts[:json]
+  puts JSON.generate(report)
+else
+  puts "input #{report[:input]}  kept #{report[:kept]}  duplicates #{report[:duplicates]}"
+  puts "matched on: #{report[:columns].map { |k, v| "#{k}=#{v.inspect}" }.join(' ')}"
+end
