@@ -1,0 +1,10 @@
+{
+  "name": "lead-list-dedupe",
+  "description": "Ruby CLI that normalises and de-duplicates a CSV lead list by email, canonical LinkedIn URL and name plus domain, filling blanks from the removed duplicates.",
+  "sidebar": [
+    {
+      "title": "Overview",
+      "href": "/"
+    }
+  ]
+}

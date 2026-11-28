@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>lead-list-dedupe | OneGTMLab</title>
+<meta name="description" content="Ruby CLI that normalises and de-duplicates a CSV lead list by email, canonical LinkedIn URL and name plus domain, filling blanks from the removed duplicates.">
+<style>body{font:16px/1.6 system-ui,sans-serif;max-width:46rem;margin:2rem auto;padding:0 1rem;color:#1b1f23}pre{background:#f6f8fa;padding:1rem;overflow:auto}code{background:#f6f8fa;padding:.1em .3em}table{border-collapse:collapse}td,th{border:1px solid #d0d7de;padding:.3rem .6rem}</style>
+</head><body>
+<main>
+<h1 dir="auto">lead-list-dedupe</h1>
+<p dir="auto">A Ruby command-line tool that normalises and de-duplicates a CSV lead list before it is imported into a CRM or a sequencer.<br>
+It cleans whitespace, lower-cases emails, reduces LinkedIn URLs to one canonical form, reduces websites to bare domains,<br>
+and then removes duplicates, <strong>filling blank fields in the surviving row from the duplicates it removes</strong>. Ruby standard library only (<code class="notranslate">csv</code>, <code class="notranslate">uri</code>).</p>
+<div class="highlight highlight-source-shell" dir="auto"><pre class="notranslate">bin/lead-list-dedupe examples/leads.csv --out clean.csv --dupes removed.csv
+<span class="pl-c"><span class="pl-c">#</span> input 5  kept 3  duplicates 2</span>
+<span class="pl-c"><span class="pl-c">#</span> matched on: email="Email" linkedin="LinkedIn" domain="Website" name="First Name+Last Name"</span></pre></div>
+<p dir="auto">Column names are detected case-insensitively (<code class="notranslate">email</code>, <code class="notranslate">work_email</code>; <code class="notranslate">linkedin</code>, <code class="notranslate">linkedin_url</code>; <code class="notranslate">domain</code>, <code class="notranslate">website</code>; <code class="notranslate">first_name</code> + <code class="notranslate">last_name</code> or <code class="notranslate">name</code>).</p>
+<h2 dir="auto">How rows are matched</h2>
+<p dir="auto">A row is a duplicate of an earlier row when <strong>any one</strong> of these keys matches, checked in this order:</p>
+<ol dir="auto">
+<li>normalised email</li>
+<li>normalised LinkedIn profile or company URL (<code class="notranslate">https://www.linkedin.com/in/&lt;slug&gt;</code>: query string, trailing slash, country sub-domain and case are removed)</li>
+<li>full name plus company domain</li>
+</ol>
+<p dir="auto">Name plus domain is a signal, not proof: two different people can share both, so look at <code class="notranslate">--dupes</code> (which lists the row each duplicate matched)<br>
+before you trust a large removal. This is also why the tool keeps the first row and reports, rather than deleting silently.</p>
+<h2 dir="auto">Example (live run, 27 Nov 2026, <code class="notranslate">examples/leads.csv</code>)</h2>
+<markdown-accessiblity-table><table role="table">
+<thead>
+<tr>
+<th>input row</th>
+<th>what happened</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>2 Jane Doe <code class="notranslate">Jane@Example.com</code></td>
+<td>kept; email lower-cased, domain reduced to <code class="notranslate">example.com</code></td>
+</tr>
+<tr>
+<td>3 Jane Doe <code class="notranslate">jane@example.com</code></td>
+<td>removed, matched row 2 on email; its Title <code class="notranslate">VP Sales</code> fills the blank Title on row 2</td>
+</tr>
+<tr>
+<td>4 Sam Roe (LinkedIn only)</td>
+<td>kept</td>
+</tr>
+<tr>
+<td>5 Samuel Roe (same LinkedIn, plus an email)</td>
+<td>removed, matched row 4 on LinkedIn URL; its email fills the blank on row 4</td>
+</tr>
+<tr>
+<td>6 Kim Wu</td>
+<td>kept</td>
+</tr>
+</tbody>
+</table></markdown-accessiblity-table>
+<h2 dir="auto">Why it matters</h2>
+<p dir="auto">Duplicate records split activity history, double-send to the same person and inflate list counts.<br>
+OneGTMLab's glossary has the background on <a href="https://www.onegtmlab.dev/glossary/deduplication">deduplication</a> and<br>
+<a href="https://www.onegtmlab.dev/glossary/data-hygiene">data hygiene</a>.<br>
+If the list came out of a sourcing API, the directory reviews eleven of them, with plans, rate limits and MCP support read from the vendors' own pages:<br>
+<a href="https://www.onegtmlab.dev/tool-directory/sourcing">Sourcing APIs</a>.</p>
+<h2 dir="auto">Test</h2>
+<div class="highlight highlight-source-shell" dir="auto"><pre class="notranslate">ruby test/test_dedupe.rb</pre></div>
+<h2 dir="auto">Licence</h2>
+<p dir="auto">MIT. Made by <a href="https://www.onegtmlab.dev">OneGTMLab</a>, GTM engineering for B2B teams.</p>
+</main>
+<footer><p>Source: <a href="https://github.com/jaizendra-netizen/lead-list-dedupe">github.com/jaizendra-netizen/lead-list-dedupe</a>. Maintained by <a href="https://www.onegtmlab.dev">OneGTMLab</a>.</p></footer>
+</body></html>
